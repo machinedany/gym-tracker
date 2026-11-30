@@ -33,3 +33,4 @@ Links
 
 Aplicativo: https://machinedany.github.io/gym-tracker/
 Código: https://github.com/machinedany/gym-tracker
+<img width="648" height="621" alt="image" src="https://github.com/user-attachments/assets/cbef5460-4eca-4ab3-98a4-d4e74fe062b1" />
