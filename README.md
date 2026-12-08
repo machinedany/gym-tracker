@@ -33,4 +33,5 @@ Links
 
 Aplicativo: https://gym-tracker-app-5ec98e.netlify.app/#/inicio
 
-<img width="648" height="621" alt="image" src="https://github.com/user-attachments/assets/cbef5460-4eca-4ab3-98a4-d4e74fe062b1" />
+<img width="759" height="793" alt="image" src="https://github.com/user-attachments/assets/6cc9e1e3-4d9e-47d1-99f7-fc1888797582" />
+
