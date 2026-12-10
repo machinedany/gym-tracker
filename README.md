@@ -32,6 +32,8 @@ Layout mobile-first, com suporte a áreas seguras do iPhone e tema escuro.
 Links
 
 Aplicativo: https://gym-tracker-app-5ec98e.netlify.app/#/inicio
+
+
             https://machinedany.github.io/gym-tracker/
 
 
