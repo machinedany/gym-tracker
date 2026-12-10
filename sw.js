@@ -1,5 +1,5 @@
 
-const CACHE = 'gym-tracker-v2';
+const CACHE = 'gym-tracker-v4';
 
 const FILES = [
   './',

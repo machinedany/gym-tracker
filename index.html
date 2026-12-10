@@ -56,6 +56,8 @@ button{cursor:pointer;color:inherit}
   padding:10px 0 20px;
 }
 
+.brand{display:flex;align-items:center;gap:10px}
+.brand-icon{width:48px;height:48px;border-radius:12px;object-fit:cover}
 .logo{
   font-weight:900;
   font-size:22px;
@@ -298,6 +300,17 @@ canvas{
 
 .install{display:none}
 
+
+.catalog-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.catalog-item:last-child{border-bottom:0}
+.catalog-item>div{min-width:0}
+.catalog-search{margin:8px 0 12px}
+.catalog-categories{padding-bottom:8px}
+.custom-exercise-form{display:grid;grid-template-columns:1fr 76px 1fr;gap:8px}
+.custom-exercise-form .full{grid-column:1/-1}
+.exercise-remove{margin:8px 0 0 30px;padding:6px 10px;font-size:12px}
+@media(max-width:420px){.custom-exercise-form{grid-template-columns:1fr 70px 1fr}.catalog-item .btn{padding:9px 10px}}
+
 .empty{
   padding:22px;
   text-align:center;
@@ -331,6 +344,12 @@ canvas{
   font-size:14px;
 }
 
+.set-check{display:flex;align-items:center;justify-content:flex-start;gap:5px;color:var(--muted);font-size:13px;font-weight:750;cursor:pointer;}
+.set-check input{width:20px;height:20px;accent-color:#25c9a8;cursor:pointer;}
+.set-complete .set-check span{color:#25c9a8;}
+.set-complete .set-input{border-color:#247c70;background:#102b2b;}
+.rest-title{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.rest-title h2{margin-bottom:0;}
 .set-input{
   width:100%;
   min-width:0;
@@ -444,7 +463,7 @@ canvas{
 <div id="authScreen" class="auth-screen">
   <div class="auth-box">
 
-    <div class="logo">GYM <span>TRACKER</span></div>
+    <div class="brand"><img src="./icon-192.png" alt="" class="brand-icon"><div><div class="logo">GYM <span>TRACKER</span></div><div class="sub">Seu treino. Sua evolução.</div></div></div>
 
     <h1 id="authTitle">Entrar na sua conta</h1>
 
@@ -499,7 +518,6 @@ canvas{
 
     <div>
       <div class="logo">GYM <span>TRACKER</span></div>
-      <div class="sub">Seu treino. Sua evolução.</div>
     </div>
 
     <div class="row">
@@ -515,6 +533,7 @@ canvas{
 
 <nav class="nav">
   <button data-tab="treino" class="active">🏋️ Treino</button>
+  <button data-tab="catalogo">📚 Catálogo</button>
   <button data-tab="historico">📋 Histórico</button>
   <button data-tab="progresso">📈 Progresso</button>
 </nav>
@@ -546,7 +565,7 @@ let syncPending=false;
 
 /* TREINOS ORIGINAIS */
 
-const workouts=[
+const defaultWorkouts=[
 
 {
 name:'Segunda',
@@ -633,6 +652,18 @@ items:[
 ];
 
 
+/* CATÁLOGO BASE DE EXERCÍCIOS */
+const exerciseCatalog=[
+  ['Supino reto','Peito'],['Supino inclinado','Peito'],['Supino declinado','Peito'],['Crucifixo máquina','Peito'],['Crossover','Peito'],['Flexão de braços','Peito'],
+  ['Puxada alta','Costas'],['Barra fixa','Costas'],['Remada baixa','Costas'],['Remada curvada','Costas'],['Remada unilateral','Costas'],['Pulldown','Costas'],['Pullover','Costas'],
+  ['Desenvolvimento com halteres','Ombros'],['Desenvolvimento máquina','Ombros'],['Elevação lateral','Ombros'],['Elevação frontal','Ombros'],['Face pull','Ombros'],['Crucifixo inverso','Ombros'],
+  ['Agachamento livre','Pernas'],['Agachamento hack','Pernas'],['Leg press','Pernas'],['Cadeira extensora','Pernas'],['Mesa flexora','Pernas'],['Stiff','Pernas'],['Levantamento terra romeno','Pernas'],['Elevação pélvica','Pernas'],['Cadeira abdutora','Pernas'],['Cadeira adutora','Pernas'],['Panturrilha em pé','Pernas'],['Panturrilha sentada','Pernas'],
+  ['Rosca direta','Bíceps'],['Rosca alternada','Bíceps'],['Rosca martelo','Bíceps'],['Rosca Scott','Bíceps'],['Tríceps corda','Tríceps'],['Tríceps francês','Tríceps'],['Tríceps testa','Tríceps'],['Mergulho no banco','Tríceps'],
+  ['Prancha','Abdômen'],['Crunch','Abdômen'],['Crunch na máquina','Abdômen'],['Elevação de pernas','Abdômen'],['Abdominal infra','Abdômen']
+];
+
+
+
 /* DADOS LOCAIS */
 
 const storeKey='gymTrackerAppV1';
@@ -651,11 +682,14 @@ if(!data||typeof data!=='object'){
 
 data.current=data.current||{};
 data.history=Array.isArray(data.history)?data.history:[];
+data.workouts=Array.isArray(data.workouts)?data.workouts:JSON.parse(JSON.stringify(defaultWorkouts));
+let workouts=data.workouts;
 
 let day=0;
 let tab='treino';
 
 let timerSecs=90;
+let selectedRestSecs=90;
 let timerInterval=null;
 let deferredInstall=null;
 
@@ -665,6 +699,8 @@ const main=document.getElementById('main');
 /* SALVAR DADOS */
 
 function save(){
+
+  data.workouts=workouts;
 
   try{
     localStorage.setItem(storeKey,JSON.stringify(data));
@@ -773,18 +809,14 @@ function dayState(d){
 
     }
 
-    exercicio.done=!!exercicio.done;
-
+    const tinhaStatusPorSerie=exercicio.sets.some(s=>Object.prototype.hasOwnProperty.call(s,'done'));
     while(exercicio.sets.length<quantidade){
-
-      exercicio.sets.push({
-        weight:'',
-        reps:''
-      });
-
+      exercicio.sets.push({weight:'',reps:'',done:false});
     }
-
     exercicio.sets=exercicio.sets.slice(0,quantidade);
+    exercicio.sets.forEach(s=>{s.done=!!s.done;if(s.weight===undefined)s.weight='';if(s.reps===undefined)s.reps='';});
+    if(exercicio.done && !tinhaStatusPorSerie)exercicio.sets.forEach(s=>s.done=true);
+    exercicio.done=exercicio.sets.length>0 && exercicio.sets.every(s=>s.done);
 
   });
 
@@ -803,6 +835,8 @@ function render(){
 
   if(tab==='treino'){
     renderWorkout();
+  }else if(tab==='catalogo'){
+    renderCatalog();
   }else if(tab==='historico'){
     renderHistory();
   }else{
@@ -819,7 +853,7 @@ function renderWorkout(){
   let w=workouts[day];
   let st=dayState(day);
 
-  let done=st.filter(x=>x.done).length;
+  let done=st.filter(x=>x.sets.length>0 && x.sets.every(s=>s.done)).length;
 
   let pct=Math.round(done/w.items.length*100);
 
@@ -853,104 +887,43 @@ function renderWorkout(){
 
     </div>
 
-    <section class="card">
-
-      <h2>${w.name} • Exercícios</h2>
-
-      ${w.items.map((x,i)=>`
-
-        <div class="exercise">
-
-          <div class="exercise-check">
-
-            <input type="checkbox"
-              data-check="${i}"
-              ${st[i].done?'checked':''}>
-
-            <div class="exinfo">
-
-              <div class="exname ${st[i].done?'exercise-done':''}">
-                ${x[0]}
-              </div>
-
-              <div class="exmeta">
-                ${x[1]} séries × repetições
-              </div>
-
-            </div>
-
-          </div>
-
-          <div class="set-header">
-            <span>Série</span>
-            <span>Peso (kg)</span>
-            <span>Repetições</span>
-          </div>
-
-          ${st[i].sets.map((s,j)=>`
-
-            <div class="set-row">
-
-              <span class="set-number">
-                #${j+1}
-              </span>
-
-              <input
-                class="set-input"
-                type="number"
-                min="0"
-                step="0.5"
-                inputmode="decimal"
-                placeholder="kg"
-                value="${esc(s.weight)}"
-                data-weight="${i}-${j}"
-                aria-label="Peso da série ${j+1} de ${x[0]}">
-
-              <input
-                class="set-input"
-                type="number"
-                min="0"
-                step="1"
-                inputmode="numeric"
-                placeholder="Reps"
-                value="${esc(s.reps)}"
-                data-reps="${i}-${j}"
-                aria-label="Repetições da série ${j+1} de ${x[0]}">
-
-            </div>
-
-          `).join('')}
-
-        </div>
-
-      `).join('')}
-
-    </section>
-
-    <section class="card">
-
-      <h2>⏱️ Descanso entre séries</h2>
-
-      <div class="timer" id="timer">
-        ${fmt(timerSecs)}
-      </div>
-
+    <section class="card rest-card">
+      <div class="rest-title"><h2>⏱️ Descanso entre séries</h2><span class="muted" id="restStatus">Marque uma série para iniciar</span></div>
+      <div class="timer" id="timer">${fmt(timerSecs)}</div>
       <div class="timer-controls">
-
         <button class="btn secondary" data-timer="60">60s</button>
         <button class="btn secondary" data-timer="90">90s</button>
         <button class="btn secondary" data-timer="120">120s</button>
-
       </div>
-
       <div class="row" style="justify-content:center;margin-top:12px">
-
         <button class="btn" id="startTimer">Iniciar</button>
         <button class="btn secondary" id="pauseTimer">Pausar</button>
         <button class="btn secondary" id="resetTimer">Reset</button>
-
       </div>
+    </section>
 
+    <section class="card">
+      <h2>${w.name} • Exercícios</h2>
+      ${w.items.map((x,i)=>`
+        <div class="exercise">
+          <div class="exercise-check"><div class="exinfo">
+            <div class="exname ${st[i].done?'exercise-done':''}">${x[0]}</div>
+            <div class="exmeta">${st[i].sets.filter(s=>s.done).length}/${st[i].sets.length} séries concluídas • ${x[1]} séries × repetições</div>
+          </div></div>
+          <button class="btn secondary exercise-remove" data-remove="${i}" type="button">Remover</button>
+          <div class="set-header"><span>Concluída</span><span>Peso (kg)</span><span>Repetições</span></div>
+          ${st[i].sets.map((s,j)=>`
+            <div class="set-row ${s.done?'set-complete':''}">
+              <label class="set-check" title="Marcar série ${j+1} como concluída">
+                <input type="checkbox" data-set-check="${i}-${j}" ${s.done?'checked':''} aria-label="Concluir série ${j+1} de ${x[0]}">
+                <span>S${j+1}</span>
+              </label>
+              <input class="set-input" type="number" min="0" step="0.5" inputmode="decimal" placeholder="kg" value="${esc(s.weight)}" data-weight="${i}-${j}" aria-label="Peso da série ${j+1} de ${x[0]}">
+              <input class="set-input" type="number" min="0" step="1" inputmode="numeric" placeholder="Reps" value="${esc(s.reps)}" data-reps="${i}-${j}" aria-label="Repetições da série ${j+1} de ${x[0]}">
+            </div>
+          `).join('')}
+        </div>
+      `).join('')}
     </section>
 
     <button class="btn full" id="finish">
@@ -979,22 +952,37 @@ function renderWorkout(){
   });
 
 
-  /* MARCAR EXERCÍCIO */
-
-  main.querySelectorAll('[data-check]').forEach(c=>{
-
-    c.onchange=()=>{
-
-      st[Number(c.dataset.check)].done=c.checked;
-
+  /* REMOVER EXERCÍCIO DO DIA */
+  main.querySelectorAll('[data-remove]').forEach(b=>{
+    b.onclick=()=>{
+      const i=Number(b.dataset.remove);
+      if(!confirm(`Remover ${workouts[day].items[i][0]} deste treino?`))return;
+      workouts[day].items.splice(i,1);
+      st.splice(i,1);
       save();
-
       renderWorkout();
-
     };
-
   });
 
+  /* CONCLUIR SÉRIE: salva e inicia o descanso automaticamente. */
+  main.querySelectorAll('[data-set-check]').forEach(c=>{
+    c.onchange=()=>{
+      const [i,j]=c.dataset.setCheck.split('-').map(Number);
+      st[i].sets[j].done=c.checked;
+      st[i].done=st[i].sets.length>0 && st[i].sets.every(s=>s.done);
+      save();
+      if(c.checked){
+        clearInterval(timerInterval);
+        timerInterval=null;
+        timerSecs=selectedRestSecs;
+        updateTimer();
+        startTimer();
+      }
+      renderWorkout();
+      const status=document.getElementById('restStatus');
+      if(status && c.checked)status.textContent=`Descanso após série ${j+1} • ${fmt(selectedRestSecs)}`;
+    };
+  });
 
   /* SALVAR PESO */
 
@@ -1036,7 +1024,8 @@ function renderWorkout(){
 
     b.onclick=()=>{
 
-      timerSecs=Number(b.dataset.timer);
+      selectedRestSecs=Number(b.dataset.timer);
+      timerSecs=selectedRestSecs;
 
       clearInterval(timerInterval);
 
@@ -1077,13 +1066,62 @@ function renderWorkout(){
 }
 
 
+/* CATÁLOGO E PERSONALIZAÇÃO DOS TREINOS */
+function renderCatalog(){
+  const categories=['Todos',...new Set(exerciseCatalog.map(x=>x[1])),'Personalizados'];
+  main.innerHTML=`
+    <div class="hero"><div class="muted">BIBLIOTECA DE MOVIMENTOS</div><h1>Catálogo de exercícios</h1><p class="muted">Escolha um exercício para adicionar ao treino selecionado: <strong>${esc(workouts[day].name)} — ${esc(workouts[day].title)}</strong>.</p></div>
+    <div class="days">${workouts.map((w,i)=>`<button class="day ${i===day?'active':''}" data-catalog-day="${i}">${esc(w.name)}</button>`).join('')}</div>
+    <section class="card">
+      <h2>Adicionar exercício personalizado</h2>
+      <div class="custom-exercise-form"><input id="customName" class="set-input" placeholder="Nome do exercício" maxlength="70"><input id="customSets" class="set-input" type="number" min="1" max="10" value="3" aria-label="Séries"><input id="customReps" class="set-input" placeholder="Repetições" value="8–12"><button class="btn full" id="addCustom">＋ Criar e adicionar</button></div>
+    </section>
+    <section class="card"><h2>Biblioteca</h2><input id="catalogSearch" class="set-input catalog-search" placeholder="Buscar exercício..."><div class="days catalog-categories">${categories.map(c=>`<button class="day ${c==='Todos'?'active':''}" data-category="${esc(c)}">${esc(c)}</button>`).join('')}</div><div id="catalogResults"></div></section>
+  `;
+  let selected='Todos';
+  const results=main.querySelector('#catalogResults');
+  const draw=()=>{
+    const q=main.querySelector('#catalogSearch').value.trim().toLowerCase();
+    const custom=(data.customExercises||[]).map(x=>[x.name,x.category||'Personalizados',x.reps]);
+    const all=[...exerciseCatalog,...custom];
+    const filtered=all.filter(x=>(selected==='Todos'||x[1]===selected)&&x[0].toLowerCase().includes(q));
+    results.innerHTML=filtered.length?filtered.map(x=>`<div class="catalog-item"><div><strong>${esc(x[0])}</strong><div class="muted">${esc(x[1])} · ${esc(x[2]||'3 × 8–12')}</div></div><button class="btn" data-add-name="${esc(x[0])}" data-add-reps="${esc(x[2]||'3 × 8–12')}">Adicionar</button></div>`).join(''):'<div class="empty">Nenhum exercício encontrado.</div>';
+    results.querySelectorAll('[data-add-name]').forEach(b=>b.onclick=()=>addExerciseToDay(b.dataset.addName,b.dataset.addReps));
+  };
+  main.querySelectorAll('[data-catalog-day]').forEach(b=>b.onclick=()=>{day=Number(b.dataset.catalogDay);renderCatalog();});
+  main.querySelectorAll('[data-category]').forEach(b=>b.onclick=()=>{selected=b.dataset.category;main.querySelectorAll('[data-category]').forEach(x=>x.classList.toggle('active',x===b));draw();});
+  main.querySelector('#catalogSearch').oninput=draw;
+  main.querySelector('#addCustom').onclick=()=>{
+    const name=main.querySelector('#customName').value.trim();
+    const sets=Math.max(1,Math.min(10,Number(main.querySelector('#customSets').value)||3));
+    const reps=main.querySelector('#customReps').value.trim()||'8–12';
+    if(!name){alert('Digite o nome do exercício.');return;}
+    data.customExercises=data.customExercises||[];
+    data.customExercises.push({name,category:'Personalizados',reps:`${sets} × ${reps}`});
+    addExerciseToDay(name,`${sets} × ${reps}`);
+  };
+  draw();
+}
+
+function addExerciseToDay(name,reps='3 × 8–12'){
+  if(workouts[day].items.some(x=>x[0].toLowerCase()===name.toLowerCase())){alert('Esse exercício já está neste treino.');return;}
+  workouts[day].items.push([name,reps]);
+  const count=parseInt(reps,10)||3;
+  data.current[day]=Array.isArray(data.current[day])?data.current[day]:[];
+  data.current[day].push({done:false,sets:Array.from({length:count},()=>({weight:'',reps:''}))});
+  save();
+  tab='treino';
+  render();
+}
+
+
 /* FINALIZAR TREINO */
 
 async function finishSession(){
 
   let st=dayState(day);
 
-  let done=st.filter(x=>x.done).length;
+  let done=st.filter(x=>x.sets.length>0 && x.sets.every(s=>s.done)).length;
 
   if(!done){
 
@@ -1115,7 +1153,9 @@ async function finishSession(){
 
         weight:s.weight,
 
-        reps:s.reps
+        reps:s.reps,
+
+        done:s.done
 
       }))
 
@@ -1140,7 +1180,8 @@ async function finishSession(){
       ()=>({
 
         weight:'',
-        reps:''
+        reps:'',
+        done:false
 
       })
 
@@ -1541,6 +1582,8 @@ function importData(e){
       data.current=data.current||{};
 
       data.history=Array.isArray(data.history)?data.history:[];
+      data.workouts=Array.isArray(data.workouts)?data.workouts:JSON.parse(JSON.stringify(defaultWorkouts));
+      workouts=data.workouts;
 
       save();
 
@@ -1791,6 +1834,7 @@ async function showApp(user){
   localData.history=Array.isArray(localData.history)
     ?localData.history
     :[];
+  localData.workouts=Array.isArray(localData.workouts)?localData.workouts:JSON.parse(JSON.stringify(defaultWorkouts));
 
 
   currentUser=user;
@@ -1829,6 +1873,7 @@ async function showApp(user){
     cloud.history=Array.isArray(cloud.history)
       ?cloud.history
       :[];
+    cloud.workouts=Array.isArray(cloud.workouts)?cloud.workouts:JSON.parse(JSON.stringify(defaultWorkouts));
 
     const mergedHistory=[...cloud.history];
 
@@ -1846,13 +1891,15 @@ async function showApp(user){
     }
 
 
+    const localHasCustomWorkouts=JSON.stringify(localData.workouts)!==JSON.stringify(defaultWorkouts);
     data={
-
       current:{...cloud.current,...localData.current},
-
-      history:mergedHistory
-
+      history:mergedHistory,
+      workouts:localHasCustomWorkouts?localData.workouts:cloud.workouts,
+      customExercises:[...(cloud.customExercises||[]) , ...(localData.customExercises||[])]
+        .filter((x,i,a)=>a.findIndex(y=>y.name===x.name)===i)
     };
+    workouts=data.workouts;
 
 
     localStorage.setItem(storeKey,JSON.stringify(data));
@@ -1870,7 +1917,8 @@ async function showApp(user){
   }else{
 
     data=localData;
-
+    workouts=data.workouts||JSON.parse(JSON.stringify(defaultWorkouts));
+    data.workouts=workouts;
     await syncToCloud();
 
   }
