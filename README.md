@@ -34,10 +34,7 @@ Links
 Aplicativo: https://gym-tracker-app-5ec98e.netlify.app/#/inicio
             https://machinedany.github.io/gym-tracker/
 
-<img width="922" height="773" alt="image" src="https://github.com/user-attachments/assets/81a147ca-44e8-4aa6-b3f5-cfdff51bff6d" />
-<img width="986" height="782" alt="image" src="https://github.com/user-attachments/assets/2cf55cbc-84b9-4fce-b589-f931c0cedb42" />
-<img width="955" height="771" alt="image" src="https://github.com/user-attachments/assets/a64975f8-3d39-4f6c-aa6d-4d8a33a5c405" />
-<img width="885" height="784" alt="image" src="https://github.com/user-attachments/assets/3f459139-8b00-41d1-8d3f-f8e4e027a10d" />
+
 <img width="514" height="614" alt="image" src="https://github.com/user-attachments/assets/14856dc5-d6a1-40b8-8f5c-55e73a8e85a5" />
 
 
